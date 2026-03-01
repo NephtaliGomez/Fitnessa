@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            Int           @id @default(autoincrement())
+  email         String        @unique
+  password      String
+  name          String?
+  createdAt     DateTime      @default(now())
+  progress      UserProgress[]
+  assignedPlan  UserPlan?
+}
+
+model UserPlan {
+  id          Int         @id @default(autoincrement())
+  userId      Int         @unique
+  planId      Int
+  startDate   DateTime
+  user        User        @relation(fields: [userId], references: [id])
+  plan        WorkoutPlan @relation(fields: [planId], references: [id])
+}
+
+model WorkoutPlan {
+  id            Int           @id @default(autoincrement())
+  name          String
+  description   String
+  durationWeeks Int
+  workoutDays   WorkoutDay[]
+  userPlans     UserPlan[]
+}
+
+model WorkoutDay {
+  id            Int                  @id @default(autoincrement())
+  planId        Int
+  dayNumber     Int
+  name          String
+  muscleGroups  String
+  estimatedMins Int                  @default(60)
+  difficulty    String               @default("Intermediate")
+  plan          WorkoutPlan          @relation(fields: [planId], references: [id])
+  exercises     WorkoutDayExercise[]
+  progress      UserProgress[]
+}
+
+model Exercise {
+  id           Int                  @id @default(autoincrement())
+  name         String
+  instructions String
+  sets         Int
+  reps         String
+  restSeconds  Int
+  imageUrl     String?
+  videoUrl     String?
+  muscleGroup  String
+  workoutDays  WorkoutDayExercise[]
+}
+
+model WorkoutDayExercise {
+  workoutDayId Int
+  exerciseId   Int
+  order        Int
+  workoutDay   WorkoutDay @relation(fields: [workoutDayId], references: [id])
+  exercise     Exercise   @relation(fields: [exerciseId], references: [id])
+
+  @@id([workoutDayId, exerciseId])
+}
+
+model UserProgress {
+  id            Int        @id @default(autoincrement())
+  userId        Int
+  date          DateTime
+  workoutDayId  Int
+  completed     Boolean    @default(false)
+  completedAt   DateTime?
+  notes         String?
+  user          User       @relation(fields: [userId], references: [id])
+  workoutDay    WorkoutDay @relation(fields: [workoutDayId], references: [id])
+
+  @@unique([userId, date])
+}
